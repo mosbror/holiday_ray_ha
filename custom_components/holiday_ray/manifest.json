@@ -1,6 +1,9 @@
 {
   "domain": "holiday_ray",
   "name": "Holiday-Ray",
+  "categories": [
+    "productivity_information.calendars_todos"
+  ],
   "codeowners": [
     "@Mosbror"
   ],
