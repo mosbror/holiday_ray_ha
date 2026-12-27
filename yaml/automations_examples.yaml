@@ -1,0 +1,78 @@
+# Example automations for the Holiday-Ray quick start (yaml/holiday_ray.yaml) or the custom
+# integration. Entity ids below are the quick start's; with the integration they look like
+# binary_sensor.holiday_ray_se_day_off_today (check yours under Settings > Devices & services).
+#
+# Tip: use "day off" for home automation, "public holiday" for HR-style questions.
+# Midsummer Eve in Sweden is not a public holiday but almost everyone is off.
+
+automation:
+  # 1. No alarm on a day off. Disables the weekday alarm at 21:00 the evening before a day off.
+  #    The "tomorrow" check uses the next-holiday sensors: tomorrow is the next holiday when
+  #    sensor.days_until_next_holiday == 1.
+  - id: holiday_ray_alarm_off_before_day_off
+    alias: Holiday - switch off alarm clock the evening before a holiday
+    triggers:
+      - trigger: time
+        at: "21:00:00"
+    conditions:
+      - condition: numeric_state
+        entity_id: sensor.days_until_next_holiday
+        below: 2
+        above: 0
+    actions:
+      - action: switch.turn_off
+        target:
+          entity_id: switch.bedroom_alarm_clock   # your entity
+      - action: notify.notify
+        data:
+          message: "Alarm off: tomorrow is {{ states('sensor.next_holiday') }}."
+
+  # 2. Re-enable the alarm on the next working day (runs after the daily refresh).
+  - id: holiday_ray_alarm_on_working_day
+    alias: Holiday - alarm clock back on for working days
+    triggers:
+      - trigger: time
+        at: "06:00:00"
+    conditions:
+      - condition: state
+        entity_id: binary_sensor.day_off_today
+        state: "off"
+    actions:
+      - action: switch.turn_on
+        target:
+          entity_id: switch.bedroom_alarm_clock
+
+  # 3. Heating "away/eco" mode on a day off while nobody is home.
+  - id: holiday_ray_heating_eco_day_off
+    alias: Holiday - eco heating on a day off when away
+    triggers:
+      - trigger: state
+        entity_id: group.family   # or person.xxx
+        to: not_home
+    conditions:
+      - condition: state
+        entity_id: binary_sensor.day_off_today
+        state: "on"
+    actions:
+      - action: climate.set_preset_mode
+        target:
+          entity_id: climate.living_room
+        data:
+          preset_mode: eco
+
+  # 4. Notification the evening before a (public) holiday.
+  - id: holiday_ray_eve_notification
+    alias: Holiday - notify the evening before
+    triggers:
+      - trigger: time
+        at: "18:00:00"
+    conditions:
+      - condition: template
+        value_template: "{{ states('sensor.days_until_next_holiday') | int(99) == 1 }}"
+    actions:
+      - action: notify.notify
+        data:
+          title: "Holiday tomorrow"
+          message: >-
+            Tomorrow is {{ states('sensor.next_holiday') }}
+            ({{ states('sensor.next_holiday_date') }}).

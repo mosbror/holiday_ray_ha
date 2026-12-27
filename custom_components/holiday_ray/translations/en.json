@@ -1,0 +1,107 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect to Holiday-Ray",
+        "description": "Enter your Holiday-Ray API key. Create one in the Holiday-Ray dashboard. Checking the key does not use your monthly quota.",
+        "data": {
+          "api_key": "API key",
+          "base_url": "API base URL",
+          "verify_ssl": "Verify SSL certificate"
+        },
+        "data_description": {
+          "base_url": "Leave as is unless you run a test or local server.",
+          "verify_ssl": "Turn off only for a local server with a self-signed certificate."
+        }
+      },
+      "country": {
+        "title": "Country",
+        "description": "Which country's public holidays should be tracked? \"Today\" follows that country's time zone.",
+        "data": {
+          "country": "Country"
+        }
+      },
+      "language": {
+        "title": "Language",
+        "description": "Language for holiday names.",
+        "data": {
+          "language": "Language"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Re-authenticate Holiday-Ray",
+        "description": "The API key for {country} was rejected. Enter a new key.",
+        "data": {
+          "api_key": "API key"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Could not reach the Holiday-Ray API.",
+      "invalid_auth": "The API key was rejected.",
+      "unknown": "Unexpected error."
+    },
+    "abort": {
+      "already_configured": "This country is already configured.",
+      "reauth_successful": "Re-authentication was successful."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Holiday-Ray options",
+        "data": {
+          "next_filter": "Holidays counted for \"next holiday\""
+        },
+        "data_description": {
+          "next_filter": "Public holidays and days off, statutory public holidays only, or practical days off only."
+        }
+      }
+    }
+  },
+  "selector": {
+    "country": {
+      "options": {
+        "de": "Germany",
+        "dk": "Denmark",
+        "es": "Spain",
+        "fi": "Finland",
+        "fr": "France",
+        "no": "Norway",
+        "se": "Sweden",
+        "ua": "Ukraine"
+      }
+    },
+    "next_filter": {
+      "options": {
+        "any": "Public holidays and days off",
+        "public_holiday": "Public holidays only",
+        "day_off": "Days off only"
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "public_holiday_today": {
+        "name": "Public holiday today"
+      },
+      "day_off_today": {
+        "name": "Day off today"
+      }
+    },
+    "sensor": {
+      "next_holiday": {
+        "name": "Next holiday"
+      },
+      "next_holiday_date": {
+        "name": "Next holiday date"
+      },
+      "days_until_next_holiday": {
+        "name": "Days until next holiday"
+      },
+      "quota_remaining": {
+        "name": "API requests remaining"
+      }
+    }
+  }
+}

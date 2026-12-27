@@ -1,0 +1,100 @@
+# Holiday-Ray: REST quick start (no custom integration needed).
+#
+# 1. Put your key in secrets.yaml:   holiday_ray_api_key: hrk_your_api_key_here
+# 2. Copy this file to /config/packages/holiday_ray.yaml and enable packages in configuration.yaml:
+#        homeassistant:
+#          packages: !include_dir_named packages
+# 3. Change `se` (country) and `lang` in the two resource URLs below, then restart Home Assistant.
+#
+# Quota: Free = 300 requests/month. This file costs 2 counted requests per day
+# (one `dates/today`, one `next`) = ~60/month, plus 2 per Home Assistant restart.
+# `/usage` is free and never counted.
+#
+# Time zone: "today" is Home Assistant's own date. Set Settings > System > General > Time zone to the
+# country you track, or the date can be off by one around midnight.
+#
+# Polling is disabled (scan_interval: 0). The refresh automation at the bottom updates the sensors
+# once per day shortly after midnight, so a fixed interval never burns your quota.
+
+rest:
+  # --- Is today a holiday / a day off? -------------------------------------------------------
+  - resource_template: >-
+      https://api.holidayray.dev/v1/se/dates/{{ now().strftime('%Y-%m-%d') }}?lang=en
+    headers:
+      X-API-Key: !secret holiday_ray_api_key
+    scan_interval: 0
+    timeout: 20
+    binary_sensor:
+      - name: Holiday today
+        unique_id: holiday_ray_public_holiday_today
+        value_template: "{{ value_json.is_public_holiday }}"
+      - name: Day off today
+        unique_id: holiday_ray_day_off_today
+        value_template: "{{ value_json.is_day_off }}"
+    sensor:
+      - name: Holiday name today
+        unique_id: holiday_ray_holiday_name_today
+        value_template: >-
+          {{ value_json.holidays | map(attribute='name') | join(', ') or 'No holiday' }}
+
+  # --- Next holiday ----------------------------------------------------------------------------
+  # Add `&only=public_holiday` or `&only=day_off` to narrow down what counts.
+  - resource: https://api.holidayray.dev/v1/se/holidays/next?lang=en
+    headers:
+      X-API-Key: !secret holiday_ray_api_key
+    scan_interval: 0
+    timeout: 20
+    sensor:
+      - name: Next holiday
+        unique_id: holiday_ray_next_holiday
+        value_template: "{{ value_json.holiday.name }}"
+        json_attributes_path: "$.holiday"
+        json_attributes: [id, date, type, is_public_holiday, is_day_off]
+      - name: Next holiday date
+        unique_id: holiday_ray_next_holiday_date
+        device_class: date
+        value_template: "{{ value_json.holiday.date }}"
+
+  # --- Remaining quota (free endpoint, diagnostic) -------------------------------------------
+  - resource: https://api.holidayray.dev/v1/usage
+    headers:
+      X-API-Key: !secret holiday_ray_api_key
+    scan_interval: 21600   # every 6 h; never counted, but there is no reason to poll faster
+    timeout: 20
+    sensor:
+      - name: Holiday-Ray requests remaining
+        unique_id: holiday_ray_quota_remaining
+        value_template: "{{ value_json.usage.remaining }}"
+        unit_of_measurement: requests
+        state_class: measurement
+        json_attributes_path: "$.plan"
+        json_attributes: [name, monthly_requests]
+
+# Days until the next holiday. Pure date arithmetic on the date the API gave us, so it stays
+# correct at midnight without another request.
+template:
+  - sensor:
+      - name: Days until next holiday
+        unique_id: holiday_ray_days_until_next
+        unit_of_measurement: d
+        state: >-
+          {% set d = states('sensor.next_holiday_date') %}
+          {% if d not in ['unknown', 'unavailable'] %}
+            {{ (as_datetime(d).date() - now().date()).days }}
+          {% else %}
+            {{ none }}
+          {% endif %}
+
+automation:
+  # Refresh the two counted sensors once per day, just after local midnight.
+  - id: holiday_ray_daily_refresh
+    alias: Holiday-Ray daily refresh
+    triggers:
+      - trigger: time
+        at: "00:05:00"
+    actions:
+      - action: homeassistant.update_entity
+        target:
+          entity_id:
+            - binary_sensor.holiday_today
+            - sensor.next_holiday

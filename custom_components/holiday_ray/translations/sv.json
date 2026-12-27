@@ -1,0 +1,107 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Anslut till Holiday-Ray",
+        "description": "Ange din API-nyckel från Holiday-Ray. Kontrollen av nyckeln räknas inte mot din månadskvot.",
+        "data": {
+          "api_key": "API-nyckel",
+          "base_url": "API-adress",
+          "verify_ssl": "Verifiera SSL-certifikat"
+        },
+        "data_description": {
+          "base_url": "Lämna som det är om du inte kör en test- eller lokal server.",
+          "verify_ssl": "Stäng bara av för en lokal server med självsignerat certifikat."
+        }
+      },
+      "country": {
+        "title": "Land",
+        "description": "Vilket lands helgdagar ska följas? \"Idag\" följer landets tidszon.",
+        "data": {
+          "country": "Land"
+        }
+      },
+      "language": {
+        "title": "Språk",
+        "description": "Språk för helgdagarnas namn.",
+        "data": {
+          "language": "Språk"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Autentisera Holiday-Ray igen",
+        "description": "API-nyckeln för {country} nekades. Ange en ny nyckel.",
+        "data": {
+          "api_key": "API-nyckel"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Kunde inte nå Holiday-Ray API.",
+      "invalid_auth": "API-nyckeln nekades.",
+      "unknown": "Oväntat fel."
+    },
+    "abort": {
+      "already_configured": "Det här landet är redan konfigurerat.",
+      "reauth_successful": "Ny autentisering lyckades."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Holiday-Ray-inställningar",
+        "data": {
+          "next_filter": "Dagar som räknas för \"nästa helgdag\""
+        },
+        "data_description": {
+          "next_filter": "Helgdagar och lediga dagar, endast allmänna helgdagar eller endast lediga dagar."
+        }
+      }
+    }
+  },
+  "selector": {
+    "country": {
+      "options": {
+        "de": "Tyskland",
+        "dk": "Danmark",
+        "es": "Spanien",
+        "fi": "Finland",
+        "fr": "Frankrike",
+        "no": "Norge",
+        "se": "Sverige",
+        "ua": "Ukraina"
+      }
+    },
+    "next_filter": {
+      "options": {
+        "any": "Helgdagar och lediga dagar",
+        "public_holiday": "Endast allmänna helgdagar",
+        "day_off": "Endast lediga dagar"
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "public_holiday_today": {
+        "name": "Allmän helgdag idag"
+      },
+      "day_off_today": {
+        "name": "Ledig dag idag"
+      }
+    },
+    "sensor": {
+      "next_holiday": {
+        "name": "Nästa helgdag"
+      },
+      "next_holiday_date": {
+        "name": "Nästa helgdag, datum"
+      },
+      "days_until_next_holiday": {
+        "name": "Dagar till nästa helgdag"
+      },
+      "quota_remaining": {
+        "name": "API-anrop kvar"
+      }
+    }
+  }
+}

@@ -1,0 +1,5 @@
+pytest-homeassistant-custom-component==0.13.375
+# Newer releases break Home Assistant 2026.10's bluetooth test fixtures.
+habluetooth==7.2.2
+bluetooth-auto-recovery==1.6.4
+ruff==0.17.6
