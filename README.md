@@ -1,7 +1,7 @@
 # Holiday-Ray for Home Assistant
 
 Public holidays and days off for your smart home, from the [Holiday-Ray API](https://holidayray.dev).
-You need an API key; the Free plan is enough. Covers Sweden, Ukraine, Finland, Norway, Denmark, Germany, Spain and France.
+You need an API key; the Free plan is enough. [Create an account or log in at holidayray.dev](https://holidayray.dev) to get one. Covers Sweden, Ukraine, Finland, Norway, Denmark, Germany, Spain and France.
 
 All holiday logic runs in the API. This integration only fetches and displays the answers.
 

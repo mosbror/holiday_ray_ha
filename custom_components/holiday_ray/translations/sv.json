@@ -3,15 +3,9 @@
     "step": {
       "user": {
         "title": "Anslut till Holiday-Ray",
-        "description": "Ange din API-nyckel från Holiday-Ray. Kontrollen av nyckeln räknas inte mot din månadskvot.",
+        "description": "Ange din API-nyckel från Holiday-Ray. Har du ingen nyckel? [Skapa ett konto eller logga in på holidayray.dev]({website}). Kontrollen av nyckeln räknas inte mot din månadskvot.",
         "data": {
-          "api_key": "API-nyckel",
-          "base_url": "API-adress",
-          "verify_ssl": "Verifiera SSL-certifikat"
-        },
-        "data_description": {
-          "base_url": "Lämna som det är om du inte kör en test- eller lokal server.",
-          "verify_ssl": "Stäng bara av för en lokal server med självsignerat certifikat."
+          "api_key": "API-nyckel"
         }
       },
       "country": {
@@ -30,7 +24,7 @@
       },
       "reauth_confirm": {
         "title": "Autentisera Holiday-Ray igen",
-        "description": "API-nyckeln för {country} nekades. Ange en ny nyckel.",
+        "description": "API-nyckeln för {country} nekades. Ange en ny nyckel. Du kan skapa en på [holidayray.dev]({website}).",
         "data": {
           "api_key": "API-nyckel"
         }

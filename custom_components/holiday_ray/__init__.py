@@ -7,7 +7,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .api import HolidayRayApi
-from .const import CONF_API_KEY, CONF_BASE_URL, CONF_VERIFY_SSL, DEFAULT_BASE_URL
+from .const import CONF_API_KEY
 from .coordinator import HolidayRayConfigEntry, HolidayRayCoordinator
 
 PLATFORMS: list[Platform] = [Platform.BINARY_SENSOR, Platform.SENSOR]
@@ -15,12 +15,7 @@ PLATFORMS: list[Platform] = [Platform.BINARY_SENSOR, Platform.SENSOR]
 
 async def async_setup_entry(hass: HomeAssistant, entry: HolidayRayConfigEntry) -> bool:
     """Set up Holiday-Ray from a config entry."""
-    api = HolidayRayApi(
-        async_get_clientsession(hass),
-        entry.data.get(CONF_BASE_URL, DEFAULT_BASE_URL),
-        entry.data[CONF_API_KEY],
-        verify_ssl=entry.data.get(CONF_VERIFY_SSL, True),
-    )
+    api = HolidayRayApi(async_get_clientsession(hass), entry.data[CONF_API_KEY])
     coordinator = HolidayRayCoordinator(hass, entry, api)
     # Raises ConfigEntryAuthFailed (starts reauth) or ConfigEntryNotReady (retry).
     await coordinator.async_config_entry_first_refresh()

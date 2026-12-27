@@ -9,11 +9,9 @@ NAME = "Holiday-Ray"
 
 # Config entry data
 CONF_API_KEY = "api_key"
-CONF_BASE_URL = "base_url"
 CONF_COUNTRY = "country"
 CONF_LANGUAGE = "language"
 CONF_TIMEZONE = "timezone"
-CONF_VERIFY_SSL = "verify_ssl"
 
 # Options
 CONF_NEXT_FILTER = "next_filter"
@@ -23,8 +21,9 @@ NEXT_FILTER_PUBLIC_HOLIDAY = "public_holiday"
 NEXT_FILTER_DAY_OFF = "day_off"
 NEXT_FILTERS = [NEXT_FILTER_ANY, NEXT_FILTER_PUBLIC_HOLIDAY, NEXT_FILTER_DAY_OFF]
 
-# Production API. Editable in the config flow (test or local servers).
-DEFAULT_BASE_URL = "https://api.holidayray.dev/v1"
+API_URL = "https://api.holidayray.dev/v1"
+# Where users sign up, log in and create API keys.
+WEBSITE_URL = "https://holidayray.dev"
 
 # Quota-aware refresh policy -------------------------------------------------
 # One refresh per country-local day = 2 counted requests (dates + next).

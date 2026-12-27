@@ -32,16 +32,14 @@ from .api import (
 )
 from .const import (
     CONF_API_KEY,
-    CONF_BASE_URL,
     CONF_COUNTRY,
     CONF_LANGUAGE,
     CONF_NEXT_FILTER,
     CONF_TIMEZONE,
-    CONF_VERIFY_SSL,
-    DEFAULT_BASE_URL,
     DOMAIN,
     NEXT_FILTER_ANY,
     NEXT_FILTERS,
+    WEBSITE_URL,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -61,21 +59,15 @@ class HolidayRayConfigFlow(ConfigFlow, domain=DOMAIN):
     def async_get_options_flow(config_entry: ConfigEntry) -> HolidayRayOptionsFlow:
         return HolidayRayOptionsFlow()
 
-    def _api(self, api_key: str, base_url: str, verify_ssl: bool) -> HolidayRayApi:
-        return HolidayRayApi(
-            async_get_clientsession(self.hass), base_url, api_key, verify_ssl=verify_ssl
-        )
+    def _api(self, api_key: str) -> HolidayRayApi:
+        return HolidayRayApi(async_get_clientsession(self.hass), api_key)
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Step 1: API key. Validated with /countries (free, not counted)."""
         errors: dict[str, str] = {}
         if user_input is not None:
-            base_url = user_input.get(CONF_BASE_URL) or DEFAULT_BASE_URL
-            verify_ssl = user_input.get(CONF_VERIFY_SSL, True)
             try:
-                countries = await self._api(
-                    user_input[CONF_API_KEY], base_url, verify_ssl
-                ).countries()
+                countries = await self._api(user_input[CONF_API_KEY]).countries()
             except HolidayRayAuthError:
                 errors["base"] = "invalid_auth"
             except HolidayRayConnectionError:
@@ -85,11 +77,7 @@ class HolidayRayConfigFlow(ConfigFlow, domain=DOMAIN):
                 errors["base"] = "unknown"
             else:
                 self._countries = {c["code"]: c for c in countries}
-                self._user_input = {
-                    CONF_API_KEY: user_input[CONF_API_KEY],
-                    CONF_BASE_URL: base_url,
-                    CONF_VERIFY_SSL: verify_ssl,
-                }
+                self._user_input = {CONF_API_KEY: user_input[CONF_API_KEY]}
                 return await self.async_step_country()
 
         return self.async_show_form(
@@ -98,11 +86,10 @@ class HolidayRayConfigFlow(ConfigFlow, domain=DOMAIN):
                 {
                     vol.Required(CONF_API_KEY): TextSelector(
                         TextSelectorConfig(type=TextSelectorType.PASSWORD)
-                    ),
-                    vol.Optional(CONF_BASE_URL, default=DEFAULT_BASE_URL): str,
-                    vol.Optional(CONF_VERIFY_SSL, default=True): bool,
+                    )
                 }
             ),
+            description_placeholders={"website": WEBSITE_URL},
             errors=errors,
         )
 
@@ -172,11 +159,7 @@ class HolidayRayConfigFlow(ConfigFlow, domain=DOMAIN):
         errors: dict[str, str] = {}
         entry = self._get_reauth_entry()
         if user_input is not None:
-            api = self._api(
-                user_input[CONF_API_KEY],
-                entry.data.get(CONF_BASE_URL, DEFAULT_BASE_URL),
-                entry.data.get(CONF_VERIFY_SSL, True),
-            )
+            api = self._api(user_input[CONF_API_KEY])
             try:
                 await api.usage()
             except HolidayRayAuthError:
@@ -197,7 +180,7 @@ class HolidayRayConfigFlow(ConfigFlow, domain=DOMAIN):
                     )
                 }
             ),
-            description_placeholders={"country": entry.data[CONF_COUNTRY]},
+            description_placeholders={"country": entry.data[CONF_COUNTRY], "website": WEBSITE_URL},
             errors=errors,
         )
 

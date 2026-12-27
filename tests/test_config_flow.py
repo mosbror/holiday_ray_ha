@@ -17,9 +17,7 @@ async def _start(hass: HomeAssistant, key: str = KEY):
         DOMAIN, context={"source": config_entries.SOURCE_USER}
     )
     assert result["type"] is FlowResultType.FORM
-    return await hass.config_entries.flow.async_configure(
-        result["flow_id"], {"api_key": key, "base_url": BASE, "verify_ssl": True}
-    )
+    return await hass.config_entries.flow.async_configure(result["flow_id"], {"api_key": key})
 
 
 async def test_full_flow(hass: HomeAssistant, mock_api) -> None:

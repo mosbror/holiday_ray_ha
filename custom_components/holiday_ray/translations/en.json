@@ -3,15 +3,9 @@
     "step": {
       "user": {
         "title": "Connect to Holiday-Ray",
-        "description": "Enter your Holiday-Ray API key. Create one in the Holiday-Ray dashboard. Checking the key does not use your monthly quota.",
+        "description": "Enter your Holiday-Ray API key. No key yet? [Create an account or log in at holidayray.dev]({website}). Checking the key does not use your monthly quota.",
         "data": {
-          "api_key": "API key",
-          "base_url": "API base URL",
-          "verify_ssl": "Verify SSL certificate"
-        },
-        "data_description": {
-          "base_url": "Leave as is unless you run a test or local server.",
-          "verify_ssl": "Turn off only for a local server with a self-signed certificate."
+          "api_key": "API key"
         }
       },
       "country": {
@@ -30,7 +24,7 @@
       },
       "reauth_confirm": {
         "title": "Re-authenticate Holiday-Ray",
-        "description": "The API key for {country} was rejected. Enter a new key.",
+        "description": "The API key for {country} was rejected. Enter a new key. You can create one at [holidayray.dev]({website}).",
         "data": {
           "api_key": "API key"
         }

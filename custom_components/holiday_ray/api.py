@@ -9,7 +9,7 @@ from typing import Any
 
 import aiohttp
 
-from .const import REQUEST_TIMEOUT
+from .const import API_URL, REQUEST_TIMEOUT
 
 
 class HolidayRayError(Exception):
@@ -43,28 +43,18 @@ class HolidayRayRateLimitError(HolidayRayError):
 class HolidayRayApi:
     """Client bound to one API key."""
 
-    def __init__(
-        self,
-        session: aiohttp.ClientSession,
-        base_url: str,
-        api_key: str,
-        *,
-        verify_ssl: bool = True,
-    ) -> None:
+    def __init__(self, session: aiohttp.ClientSession, api_key: str) -> None:
         self._session = session
-        self._base_url = base_url.rstrip("/")
         self._api_key = api_key
-        self._verify_ssl = verify_ssl
         # Updated from X-RateLimit-Remaining on counted responses.
         self.last_remaining: int | None = None
 
     async def _get(self, path: str, params: dict[str, str] | None = None) -> Any:
         try:
             async with self._session.get(
-                f"{self._base_url}{path}",
+                f"{API_URL}{path}",
                 params=params,
                 headers={"Authorization": f"Bearer {self._api_key}"},
-                ssl=None if self._verify_ssl else False,
                 timeout=aiohttp.ClientTimeout(total=REQUEST_TIMEOUT),
             ) as resp:
                 remaining = resp.headers.get("X-RateLimit-Remaining")

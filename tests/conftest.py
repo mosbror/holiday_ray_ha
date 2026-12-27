@@ -8,16 +8,15 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.holiday_ray.const import (
+    API_URL,
     CONF_API_KEY,
-    CONF_BASE_URL,
     CONF_COUNTRY,
     CONF_LANGUAGE,
     CONF_TIMEZONE,
-    CONF_VERIFY_SSL,
     DOMAIN,
 )
 
-BASE = "https://api.test/v1"
+BASE = API_URL
 KEY = "hrk_test_placeholder"  # placeholder, not a real key
 
 COUNTRIES = {
@@ -113,8 +112,6 @@ def entry(hass: HomeAssistant) -> MockConfigEntry:
         title="Holiday-Ray SE",
         data={
             CONF_API_KEY: KEY,
-            CONF_BASE_URL: BASE,
-            CONF_VERIFY_SSL: True,
             CONF_COUNTRY: "SE",
             CONF_LANGUAGE: "en",
             CONF_TIMEZONE: "Europe/Stockholm",
