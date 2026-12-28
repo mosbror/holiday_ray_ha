@@ -13,7 +13,7 @@ from homeassistant.components.sensor import (
     SensorEntityDescription,
     SensorStateClass,
 )
-from homeassistant.const import EntityCategory, UnitOfTime
+from homeassistant.const import EntityCategory, Platform, UnitOfTime
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
@@ -83,7 +83,7 @@ class HolidayRaySensor(HolidayRayEntity, SensorEntity):
         coordinator: HolidayRayCoordinator,
         description: HolidayRaySensorDescription,
     ) -> None:
-        super().__init__(coordinator, description.key)
+        super().__init__(coordinator, Platform.SENSOR, description.key)
         self.entity_description = description
 
     @property

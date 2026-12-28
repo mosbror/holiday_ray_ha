@@ -8,6 +8,9 @@ import pytest
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import area_registry as ar
+from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed
 from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
 
@@ -128,3 +131,29 @@ async def test_unload(hass: HomeAssistant, entry: MockConfigEntry, mock_api) -> 
     assert await hass.config_entries.async_unload(entry.entry_id)
     assert entry.state is ConfigEntryState.NOT_LOADED
     assert DOMAIN in hass.config.components
+
+
+async def test_entity_ids_are_english_whatever_the_language_and_area(
+    hass: HomeAssistant, entry: MockConfigEntry, mock_api
+) -> None:
+    hass.config.language = "sv"
+    area = ar.async_get(hass).async_create("Server room")
+    devices = dr.async_get(hass)
+    device = devices.async_get_or_create(
+        config_entry_id=entry.entry_id, identifiers={(DOMAIN, entry.entry_id)}
+    )
+    devices.async_update_device(device.id, area_id=area.id)
+
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    registry = er.async_get(hass)
+    ids = {e.entity_id for e in er.async_entries_for_config_entry(registry, entry.entry_id)}
+    assert ids == {
+        "binary_sensor.holiday_ray_se_public_holiday_today",
+        "binary_sensor.holiday_ray_se_day_off_today",
+        "sensor.holiday_ray_se_next_holiday",
+        "sensor.holiday_ray_se_next_holiday_date",
+        "sensor.holiday_ray_se_days_until_next_holiday",
+        "sensor.holiday_ray_se_api_requests_remaining",
+    }

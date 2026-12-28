@@ -8,14 +8,20 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from .const import DOMAIN, NAME
 from .coordinator import HolidayRayCoordinator
 
+# English entity ID suffixes that differ from the entity key.
+_ID_SUFFIXES = {"quota_remaining": "api_requests_remaining"}
+
 
 class HolidayRayEntity(CoordinatorEntity[HolidayRayCoordinator]):
     """Entity attached to the per-country service device."""
 
     _attr_has_entity_name = True
 
-    def __init__(self, coordinator: HolidayRayCoordinator, key: str) -> None:
+    def __init__(self, coordinator: HolidayRayCoordinator, platform: str, key: str) -> None:
         super().__init__(coordinator)
+        # Without this, Home Assistant builds the ID from the area and the translated name.
+        country = coordinator.country.lower()
+        self.entity_id = f"{platform}.{DOMAIN}_{country}_{_ID_SUFFIXES.get(key, key)}"
         entry_id = coordinator.config_entry.entry_id
         self._attr_unique_id = f"{entry_id}_{key}"
         self._attr_translation_key = key

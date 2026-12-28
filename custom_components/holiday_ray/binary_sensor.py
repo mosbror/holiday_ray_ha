@@ -10,6 +10,7 @@ from homeassistant.components.binary_sensor import (
     BinarySensorEntity,
     BinarySensorEntityDescription,
 )
+from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
@@ -58,7 +59,7 @@ class HolidayRayBinarySensor(HolidayRayEntity, BinarySensorEntity):
         coordinator: HolidayRayCoordinator,
         description: HolidayRayBinarySensorDescription,
     ) -> None:
-        super().__init__(coordinator, description.key)
+        super().__init__(coordinator, Platform.BINARY_SENSOR, description.key)
         self.entity_description = description
 
     @property
