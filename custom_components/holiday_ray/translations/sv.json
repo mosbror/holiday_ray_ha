@@ -44,7 +44,10 @@
     },
     "abort": {
       "already_configured": "Det här landet eller den här regionen är redan konfigurerad.",
-      "reauth_successful": "Ny autentisering lyckades."
+      "reauth_successful": "Ny autentisering lyckades.",
+      "reconfigure_successful": "Integrationen har konfigurerats om.",
+      "invalid_auth": "API-nyckeln nekades.",
+      "cannot_connect": "Kunde inte nå Holiday-Ray API."
     }
   },
   "options": {

@@ -12,7 +12,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.holiday_ray.const import DOMAIN
 
-from .conftest import BASE, KEY
+from .conftest import BASE, DATE_RESPONSE, KEY, NEXT_RESPONSE
 
 
 async def _start(hass: HomeAssistant, key: str = KEY):
@@ -110,3 +110,58 @@ async def test_region_step_for_a_country_with_regions(
     assert result["title"] == title
     assert result["result"].unique_id == unique_id
     assert result["data"].get("region") == (None if choice == "nationwide" else choice)
+
+
+@pytest.mark.freeze_time("2026-12-24 12:00:00+00:00")
+async def test_reconfigure_changes_area_and_keeps_entity_ids(
+    hass: HomeAssistant, entry: MockConfigEntry, mock_api
+) -> None:
+    mock_api.get(f"{BASE}/de/dates/2026-12-24", json=DATE_RESPONSE)
+    mock_api.get(f"{BASE}/de/holidays/next", json=NEXT_RESPONSE)
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    result = await entry.start_reconfigure_flow(hass)
+    assert result["step_id"] == "country"
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"country": "de"})
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"region": "BY"})
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"language": "de"})
+    await hass.async_block_till_done()
+
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "reconfigure_successful"
+    assert entry.unique_id == "de_by"
+    assert entry.title == "Holiday-Ray DE-BY"
+    assert dict(entry.data) == {
+        "api_key": KEY,
+        "country": "DE",
+        "region": "BY",
+        "language": "de",
+        "timezone": "Europe/Berlin",
+    }
+    assert entry.runtime_data.area_code == "DE-BY"
+    assert hass.states.get("binary_sensor.holiday_ray_se_day_off_today") is not None
+
+
+async def test_reconfigure_language_only(
+    hass: HomeAssistant, entry: MockConfigEntry, mock_api
+) -> None:
+    result = await entry.start_reconfigure_flow(hass)
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"country": "se"})
+    with patch("custom_components.holiday_ray.async_setup_entry", return_value=True):
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {"language": "sv"}
+        )
+        await hass.async_block_till_done()
+    assert result["reason"] == "reconfigure_successful"
+    assert entry.data["language"] == "sv"
+
+
+async def test_reconfigure_cannot_take_another_entrys_area(
+    hass: HomeAssistant, entry: MockConfigEntry, mock_api
+) -> None:
+    MockConfigEntry(domain=DOMAIN, unique_id="fi").add_to_hass(hass)
+    result = await entry.start_reconfigure_flow(hass)
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"country": "fi"})
+    assert result["reason"] == "already_configured"
+    assert entry.data["country"] == "SE"

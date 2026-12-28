@@ -8,12 +8,14 @@ from typing import Any
 
 import voluptuous as vol
 from homeassistant.config_entries import (
+    SOURCE_RECONFIGURE,
     ConfigEntry,
     ConfigFlow,
     ConfigFlowResult,
     OptionsFlow,
 )
 from homeassistant.core import callback
+from homeassistant.data_entry_flow import AbortFlow
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
     SelectOptionDict,
@@ -96,6 +98,49 @@ class HolidayRayConfigFlow(ConfigFlow, domain=DOMAIN):
             errors=errors,
         )
 
+    async def async_step_reconfigure(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Change country, region or language of an entry. The API key is kept."""
+        api_key = self._get_reconfigure_entry().data[CONF_API_KEY]
+        try:
+            countries = await self._api(api_key).countries()
+        except HolidayRayAuthError:
+            return self.async_abort(reason="invalid_auth")
+        except HolidayRayError:
+            return self.async_abort(reason="cannot_connect")
+        self._countries = {c["code"]: c for c in countries}
+        self._user_input = {CONF_API_KEY: api_key}
+        return await self.async_step_country()
+
+    def _current(self) -> Mapping[str, Any]:
+        """Data of the entry being reconfigured; empty for a new one."""
+        if self.source == SOURCE_RECONFIGURE:
+            return self._get_reconfigure_entry().data
+        return {}
+
+    async def _claim_area(self, unique_id: str) -> None:
+        """One entry per country or region."""
+        await self.async_set_unique_id(unique_id)
+        if self.source != SOURCE_RECONFIGURE:
+            self._abort_if_unique_id_configured()
+            return
+        own = self._get_reconfigure_entry().entry_id
+        if any(
+            e.unique_id == unique_id and e.entry_id != own for e in self._async_current_entries()
+        ):
+            raise AbortFlow("already_configured")
+
+    def _update_and_finish(
+        self, entry: ConfigEntry, reason: str, **changes: Any
+    ) -> ConfigFlowResult:
+        """Save, and reload unless the entry's update listener already does."""
+        changed = self.hass.config_entries.async_update_entry(entry, **changes)
+        # A failed setup has no listener, and unchanged data does not call it.
+        if not changed or not entry.update_listeners:
+            self.hass.config_entries.async_schedule_reload(entry.entry_id)
+        return self.async_abort(reason=reason)
+
     async def async_step_country(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
@@ -106,23 +151,26 @@ class HolidayRayConfigFlow(ConfigFlow, domain=DOMAIN):
             self._user_input[CONF_TIMEZONE] = self._countries[code]["timezone"]
             if self._countries[code].get("regions"):
                 return await self.async_step_region()
-            await self.async_set_unique_id(code.lower())
-            self._abort_if_unique_id_configured()
+            await self._claim_area(code.lower())
             return await self.async_step_language()
 
+        current = self._current().get(CONF_COUNTRY)
         return self.async_show_form(
             step_id="country",
-            data_schema=vol.Schema(
-                {
-                    vol.Required(CONF_COUNTRY): SelectSelector(
-                        SelectSelectorConfig(
-                            # Translation keys must be lower case.
-                            options=sorted(code.lower() for code in self._countries),
-                            mode=SelectSelectorMode.DROPDOWN,
-                            translation_key="country",
+            data_schema=self.add_suggested_values_to_schema(
+                vol.Schema(
+                    {
+                        vol.Required(CONF_COUNTRY): SelectSelector(
+                            SelectSelectorConfig(
+                                # Translation keys must be lower case.
+                                options=sorted(code.lower() for code in self._countries),
+                                mode=SelectSelectorMode.DROPDOWN,
+                                translation_key="country",
+                            )
                         )
-                    )
-                }
+                    }
+                ),
+                {CONF_COUNTRY: current.lower()} if current else {},
             ),
         )
 
@@ -134,10 +182,13 @@ class HolidayRayConfigFlow(ConfigFlow, domain=DOMAIN):
             if (region := user_input[CONF_REGION]) != REGION_NATIONWIDE:
                 self._user_input[CONF_REGION] = region
                 unique_id = f"{unique_id}_{region.lower()}"
-            await self.async_set_unique_id(unique_id)
-            self._abort_if_unique_id_configured()
+            await self._claim_area(unique_id)
             return await self.async_step_language()
 
+        data = self._current()
+        default = REGION_NATIONWIDE
+        if data.get(CONF_COUNTRY) == country["code"]:
+            default = data.get(CONF_REGION, REGION_NATIONWIDE)
         options = [SelectOptionDict(value=REGION_NATIONWIDE, label="Nationwide")]
         options += [
             SelectOptionDict(value=r["code"], label=r["name"])
@@ -147,7 +198,7 @@ class HolidayRayConfigFlow(ConfigFlow, domain=DOMAIN):
             step_id="region",
             data_schema=vol.Schema(
                 {
-                    vol.Required(CONF_REGION, default=REGION_NATIONWIDE): SelectSelector(
+                    vol.Required(CONF_REGION, default=default): SelectSelector(
                         SelectSelectorConfig(
                             options=options,
                             mode=SelectSelectorMode.DROPDOWN,
@@ -167,18 +218,26 @@ class HolidayRayConfigFlow(ConfigFlow, domain=DOMAIN):
         if user_input is not None:
             region = self._user_input.get(CONF_REGION)
             area = f"{country['code']}-{region}" if region else country["code"]
-            return self.async_create_entry(
-                title=f"Holiday-Ray {area}",
-                data={**self._user_input, CONF_LANGUAGE: user_input[CONF_LANGUAGE]},
-            )
+            title = f"Holiday-Ray {area}"
+            data = {**self._user_input, CONF_LANGUAGE: user_input[CONF_LANGUAGE]}
+            if self.source == SOURCE_RECONFIGURE:
+                return self._update_and_finish(
+                    self._get_reconfigure_entry(),
+                    "reconfigure_successful",
+                    title=title,
+                    unique_id=self.unique_id,
+                    data=data,
+                )
+            return self.async_create_entry(title=title, data=data)
 
+        language = self._current().get(CONF_LANGUAGE)
+        if language not in country["languages"]:
+            language = country["default_language"]
         return self.async_show_form(
             step_id="language",
             data_schema=vol.Schema(
                 {
-                    vol.Required(
-                        CONF_LANGUAGE, default=country["default_language"]
-                    ): SelectSelector(
+                    vol.Required(CONF_LANGUAGE, default=language): SelectSelector(
                         SelectSelectorConfig(
                             options=country["languages"],
                             mode=SelectSelectorMode.DROPDOWN,
@@ -207,8 +266,10 @@ class HolidayRayConfigFlow(ConfigFlow, domain=DOMAIN):
             except HolidayRayError:
                 errors["base"] = "cannot_connect"
             else:
-                return self.async_update_reload_and_abort(
-                    entry, data_updates={CONF_API_KEY: user_input[CONF_API_KEY]}
+                return self._update_and_finish(
+                    entry,
+                    "reauth_successful",
+                    data={**entry.data, CONF_API_KEY: user_input[CONF_API_KEY]},
                 )
 
         return self.async_show_form(

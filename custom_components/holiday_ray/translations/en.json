@@ -44,7 +44,10 @@
     },
     "abort": {
       "already_configured": "This country or region is already configured.",
-      "reauth_successful": "Re-authentication was successful."
+      "reauth_successful": "Re-authentication was successful.",
+      "reconfigure_successful": "The integration was reconfigured.",
+      "invalid_auth": "The API key was rejected.",
+      "cannot_connect": "Could not reach the Holiday-Ray API."
     }
   },
   "options": {
