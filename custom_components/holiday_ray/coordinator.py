@@ -36,6 +36,7 @@ from .const import (
     CONF_COUNTRY,
     CONF_LANGUAGE,
     CONF_NEXT_FILTER,
+    CONF_REGION,
     CONF_TIMEZONE,
     DOMAIN,
     MAX_RATE_LIMIT_WAIT,
@@ -86,6 +87,10 @@ class HolidayRayCoordinator(DataUpdateCoordinator[HolidayRayData]):
         self.api = api
         self.country: str = entry.data[CONF_COUNTRY]
         self.language: str = entry.data[CONF_LANGUAGE]
+        # None: nationwide holidays only (also entries made before regions existed).
+        self.region: str | None = entry.data.get(CONF_REGION)
+        # "SE", or "DE-BY" with a region.
+        self.area_code = f"{self.country}-{self.region}" if self.region else self.country
         self.next_filter: str = entry.options.get(CONF_NEXT_FILTER, NEXT_FILTER_ANY)
         self._tz = (
             dt_util.get_time_zone(entry.data.get(CONF_TIMEZONE, ""))
@@ -139,13 +144,13 @@ class HolidayRayCoordinator(DataUpdateCoordinator[HolidayRayData]):
             _LOGGER.debug("Could not read /usage: %s", err)
 
         today = self.country_now().date()
-        day = await self.api.date(self.country, today.isoformat(), self.language)
+        day = await self.api.date(self.country, today.isoformat(), self.language, self.region)
 
         next_holiday: dict[str, Any] | None = None
         days_until: int | None = None
         try:
             nxt = await self.api.next_holiday(
-                self.country, self.language, self.next_filter, today.isoformat()
+                self.country, self.language, self.next_filter, today.isoformat(), self.region
             )
             next_holiday = nxt.get("holiday")
         except HolidayRayNotFoundError:

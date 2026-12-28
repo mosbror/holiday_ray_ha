@@ -37,6 +37,15 @@ COUNTRIES = {
             "first_year": 2000,
             "last_year": 2100,
         },
+        {
+            "code": "DE",
+            "timezone": "Europe/Berlin",
+            "languages": ["de", "en"],
+            "default_language": "de",
+            "first_year": 2000,
+            "last_year": 2100,
+            "regions": [{"code": "BY", "name": "Bavaria"}, {"code": "BE", "name": "Berlin"}],
+        },
     ]
 }
 USAGE = {

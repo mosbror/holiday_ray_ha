@@ -20,15 +20,15 @@ class HolidayRayEntity(CoordinatorEntity[HolidayRayCoordinator]):
     def __init__(self, coordinator: HolidayRayCoordinator, platform: str, key: str) -> None:
         super().__init__(coordinator)
         # Without this, Home Assistant builds the ID from the area and the translated name.
-        country = coordinator.country.lower()
-        self.entity_id = f"{platform}.{DOMAIN}_{country}_{_ID_SUFFIXES.get(key, key)}"
+        area = coordinator.area_code.lower().replace("-", "_")
+        self.entity_id = f"{platform}.{DOMAIN}_{area}_{_ID_SUFFIXES.get(key, key)}"
         entry_id = coordinator.config_entry.entry_id
         self._attr_unique_id = f"{entry_id}_{key}"
         self._attr_translation_key = key
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, entry_id)},
-            name=f"{NAME} {coordinator.country}",
+            name=f"{NAME} {coordinator.area_code}",
             manufacturer=NAME,
-            model=f"Public holidays ({coordinator.country})",
+            model=f"Public holidays ({coordinator.area_code})",
             entry_type=DeviceEntryType.SERVICE,
         )

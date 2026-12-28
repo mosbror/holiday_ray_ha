@@ -16,6 +16,7 @@ from homeassistant.config_entries import (
 from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
+    SelectOptionDict,
     SelectSelector,
     SelectSelectorConfig,
     SelectSelectorMode,
@@ -35,10 +36,12 @@ from .const import (
     CONF_COUNTRY,
     CONF_LANGUAGE,
     CONF_NEXT_FILTER,
+    CONF_REGION,
     CONF_TIMEZONE,
     DOMAIN,
     NEXT_FILTER_ANY,
     NEXT_FILTERS,
+    REGION_NATIONWIDE,
     WEBSITE_URL,
 )
 
@@ -99,10 +102,12 @@ class HolidayRayConfigFlow(ConfigFlow, domain=DOMAIN):
         """Step 2: country."""
         if user_input is not None:
             code = user_input[CONF_COUNTRY].upper()
-            await self.async_set_unique_id(code.lower())
-            self._abort_if_unique_id_configured()
             self._user_input[CONF_COUNTRY] = code
             self._user_input[CONF_TIMEZONE] = self._countries[code]["timezone"]
+            if self._countries[code].get("regions"):
+                return await self.async_step_region()
+            await self.async_set_unique_id(code.lower())
+            self._abort_if_unique_id_configured()
             return await self.async_step_language()
 
         return self.async_show_form(
@@ -121,14 +126,49 @@ class HolidayRayConfigFlow(ConfigFlow, domain=DOMAIN):
             ),
         )
 
+    async def async_step_region(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Step 3, only for countries with regions: a state, or nationwide."""
+        country = self._countries[self._user_input[CONF_COUNTRY]]
+        if user_input is not None:
+            unique_id = country["code"].lower()
+            if (region := user_input[CONF_REGION]) != REGION_NATIONWIDE:
+                self._user_input[CONF_REGION] = region
+                unique_id = f"{unique_id}_{region.lower()}"
+            await self.async_set_unique_id(unique_id)
+            self._abort_if_unique_id_configured()
+            return await self.async_step_language()
+
+        options = [SelectOptionDict(value=REGION_NATIONWIDE, label="Nationwide")]
+        options += [
+            SelectOptionDict(value=r["code"], label=r["name"])
+            for r in sorted(country["regions"], key=lambda r: r["name"])
+        ]
+        return self.async_show_form(
+            step_id="region",
+            data_schema=vol.Schema(
+                {
+                    vol.Required(CONF_REGION, default=REGION_NATIONWIDE): SelectSelector(
+                        SelectSelectorConfig(
+                            options=options,
+                            mode=SelectSelectorMode.DROPDOWN,
+                            # Translates "nationwide"; region names come from the API.
+                            translation_key="region",
+                        )
+                    )
+                }
+            ),
+        )
+
     async def async_step_language(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Step 3: language for holiday names (the country's languages)."""
+        """Last step: language for holiday names (the country's languages)."""
         country = self._countries[self._user_input[CONF_COUNTRY]]
         if user_input is not None:
+            region = self._user_input.get(CONF_REGION)
+            area = f"{country['code']}-{region}" if region else country["code"]
             return self.async_create_entry(
-                title=f"Holiday-Ray {country['code']}",
+                title=f"Holiday-Ray {area}",
                 data={**self._user_input, CONF_LANGUAGE: user_input[CONF_LANGUAGE]},
             )
 

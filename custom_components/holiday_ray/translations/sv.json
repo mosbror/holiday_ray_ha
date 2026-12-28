@@ -15,6 +15,13 @@
           "country": "Land"
         }
       },
+      "region": {
+        "title": "Region",
+        "description": "En delstat lägger till sina egna helgdagar. Lägg till integrationen igen för att följa en till.",
+        "data": {
+          "region": "Region"
+        }
+      },
       "language": {
         "title": "Språk",
         "description": "Språk för helgdagarnas namn.",
@@ -36,7 +43,7 @@
       "unknown": "Oväntat fel."
     },
     "abort": {
-      "already_configured": "Det här landet är redan konfigurerat.",
+      "already_configured": "Det här landet eller den här regionen är redan konfigurerad.",
       "reauth_successful": "Ny autentisering lyckades."
     }
   },
@@ -71,6 +78,11 @@
         "any": "Helgdagar och lediga dagar",
         "public_holiday": "Endast allmänna helgdagar",
         "day_off": "Endast lediga dagar"
+      }
+    },
+    "region": {
+      "options": {
+        "nationwide": "Endast rikstäckande helgdagar"
       }
     }
   },

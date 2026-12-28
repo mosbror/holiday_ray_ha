@@ -15,6 +15,13 @@
           "country": "Country"
         }
       },
+      "region": {
+        "title": "Region",
+        "description": "A state adds its own holidays. Add the integration again to follow another one.",
+        "data": {
+          "region": "Region"
+        }
+      },
       "language": {
         "title": "Language",
         "description": "Language for holiday names.",
@@ -36,7 +43,7 @@
       "unknown": "Unexpected error."
     },
     "abort": {
-      "already_configured": "This country is already configured.",
+      "already_configured": "This country or region is already configured.",
       "reauth_successful": "Re-authentication was successful."
     }
   },
@@ -71,6 +78,11 @@
         "any": "Public holidays and days off",
         "public_holiday": "Public holidays only",
         "day_off": "Days off only"
+      }
+    },
+    "region": {
+      "options": {
+        "nationwide": "Nationwide holidays only"
       }
     }
   },

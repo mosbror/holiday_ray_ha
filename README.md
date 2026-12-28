@@ -30,7 +30,7 @@ repository as a custom repository (category *Integration*), install **Holiday-Ra
 
 Settings > Devices & services > Add integration > **Holiday-Ray**: enter your API key, pick a country
 and a language. The key is checked against `GET /v1/countries`, which does not use your quota.
-Add the integration once per country. Options: which holidays count for the *next holiday* sensors
+Germany also asks for a state (or nationwide only). Add the integration once per country or state. Options: which holidays count for the *next holiday* sensors
 (public holidays and days off / public holidays only / days off only).
 
 If the key is revoked, Home Assistant asks you to re-authenticate.

@@ -86,17 +86,29 @@ class HolidayRayApi:
         """GET /usage (free, not counted). Also validates the key."""
         return await self._get("/usage")
 
-    async def date(self, country: str, day: str, lang: str) -> dict[str, Any]:
+    async def date(
+        self, country: str, day: str, lang: str, region: str | None = None
+    ) -> dict[str, Any]:
         """GET /{cc}/dates/{date} (counted)."""
-        return await self._get(f"/{country.lower()}/dates/{day}", {"lang": lang})
+        params = {"lang": lang}
+        if region:
+            params["region"] = region
+        return await self._get(f"/{country.lower()}/dates/{day}", params)
 
     async def next_holiday(
-        self, country: str, lang: str, only: str, from_date: str | None = None
+        self,
+        country: str,
+        lang: str,
+        only: str,
+        from_date: str | None = None,
+        region: str | None = None,
     ) -> dict[str, Any]:
         """GET /{cc}/holidays/next (counted)."""
         params = {"lang": lang, "only": only}
         if from_date:
             params["from"] = from_date
+        if region:
+            params["region"] = region
         return await self._get(f"/{country.lower()}/holidays/next", params)
 
 

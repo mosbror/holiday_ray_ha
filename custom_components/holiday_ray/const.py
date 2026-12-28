@@ -11,7 +11,11 @@ NAME = "Holiday-Ray"
 CONF_API_KEY = "api_key"
 CONF_COUNTRY = "country"
 CONF_LANGUAGE = "language"
+CONF_REGION = "region"
 CONF_TIMEZONE = "timezone"
+
+# Selector value for "no region": only the nationwide holidays.
+REGION_NATIONWIDE = "nationwide"
 
 # Options
 CONF_NEXT_FILTER = "next_filter"

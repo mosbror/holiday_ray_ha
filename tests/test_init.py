@@ -17,7 +17,7 @@ from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClien
 from custom_components.holiday_ray.const import DOMAIN
 from custom_components.holiday_ray.diagnostics import async_get_config_entry_diagnostics
 
-from .conftest import BASE, KEY
+from .conftest import BASE, DATE_RESPONSE, KEY, NEXT_RESPONSE, USAGE
 
 pytestmark = pytest.mark.freeze_time("2026-12-24 12:00:00+00:00")
 
@@ -157,3 +157,30 @@ async def test_entity_ids_are_english_whatever_the_language_and_area(
         "sensor.holiday_ray_se_days_until_next_holiday",
         "sensor.holiday_ray_se_api_requests_remaining",
     }
+
+
+async def test_region_is_sent_and_is_part_of_the_entity_ids(
+    hass: HomeAssistant, aioclient_mock
+) -> None:
+    aioclient_mock.get(f"{BASE}/usage", json=USAGE)
+    aioclient_mock.get(f"{BASE}/de/dates/2026-12-24", json=DATE_RESPONSE)
+    aioclient_mock.get(f"{BASE}/de/holidays/next", json=NEXT_RESPONSE)
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        unique_id="de_by",
+        data={
+            "api_key": KEY,
+            "country": "DE",
+            "region": "BY",
+            "language": "de",
+            "timezone": "Europe/Berlin",
+        },
+    )
+    entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    counted = [url for _, url, *_ in aioclient_mock.mock_calls if "/de/" in str(url)]
+    assert len(counted) == 2
+    assert all(url.query["region"] == "BY" for url in counted)
+    assert hass.states.get("binary_sensor.holiday_ray_de_by_day_off_today").state == "on"

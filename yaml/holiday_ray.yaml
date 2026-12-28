@@ -6,6 +6,10 @@
 #          packages: !include_dir_named packages
 # 3. Change `se` (country) and `lang` in the two resource URLs below, then restart Home Assistant.
 #
+# Region (optional, Germany): to include a state's own holidays, use `de` and add `&region=BY`
+# to the end of BOTH resource URLs below (dates and next). GET /v1/countries lists the codes.
+# Without it you get the nationwide holidays only.
+#
 # Quota: Free = 300 requests/month. This file costs 2 counted requests per day
 # (one `dates/today`, one `next`) = ~60/month, plus 2 per Home Assistant restart.
 # `/usage` is free and never counted.
