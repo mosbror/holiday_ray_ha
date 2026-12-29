@@ -21,8 +21,8 @@ Use **Day off today** for automations (alarm clock, heating), **Public holiday t
 
 ## Install
 
-**Marketplace / HACS** (Home Assistant 2026.11+: Settings > Marketplace; older: HACS): add this
-repository as a custom repository (category *Integration*), install **Holiday-Ray**, restart.
+**Marketplace / HACS** (Home Assistant 2026.11+: Settings > Marketplace; older: HACS): search for
+**Holiday-Ray**, install it and restart.
 
 **Manual:** copy `custom_components/holiday_ray` to `<config>/custom_components/` and restart.
 
