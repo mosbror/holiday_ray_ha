@@ -14,7 +14,7 @@ from __future__ import annotations
 import logging
 import random
 from dataclasses import dataclass
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, tzinfo
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
@@ -37,7 +37,6 @@ from .const import (
     CONF_LANGUAGE,
     CONF_NEXT_FILTER,
     CONF_REGION,
-    CONF_TIMEZONE,
     DOMAIN,
     MAX_RATE_LIMIT_WAIT,
     MAX_RETRY,
@@ -74,7 +73,11 @@ class HolidayRayCoordinator(DataUpdateCoordinator[HolidayRayData]):
     config_entry: HolidayRayConfigEntry
 
     def __init__(
-        self, hass: HomeAssistant, entry: HolidayRayConfigEntry, api: HolidayRayApi
+        self,
+        hass: HomeAssistant,
+        entry: HolidayRayConfigEntry,
+        api: HolidayRayApi,
+        time_zone: tzinfo,
     ) -> None:
         # update_interval is recomputed after every attempt (see _plan_next).
         super().__init__(
@@ -92,10 +95,7 @@ class HolidayRayCoordinator(DataUpdateCoordinator[HolidayRayData]):
         # "SE", or "DE-BY" with a region.
         self.area_code = f"{self.country}-{self.region}" if self.region else self.country
         self.next_filter: str = entry.options.get(CONF_NEXT_FILTER, NEXT_FILTER_ANY)
-        self._tz = (
-            dt_util.get_time_zone(entry.data.get(CONF_TIMEZONE, ""))
-            or dt_util.get_default_time_zone()
-        )
+        self._tz = time_zone
         self._failures = 0
 
     def country_now(self) -> datetime:
